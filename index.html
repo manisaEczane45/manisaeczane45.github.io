@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!-- GitHub Pages CDN'i statik dosyaları ~10dk önbelleğe alıyor; css/js değişince buradaki ve
      app.js'teki firebase-config.js importundaki ?v= numarasını birlikte artırın. -->
-<link rel="stylesheet" href="css/style.css?v=33">
+<link rel="stylesheet" href="css/style.css?v=34">
 </head>
 <body>
 
@@ -53,19 +53,17 @@
     <section id="tab-panel-pharmacies" class="tab-panel">
       <div class="section-head">
         <h2>Eczaneler ve Cari Bakiyeler</h2>
-        <div class="banner-row">
-          <div class="total-earned-banner">
-            Toplam Kazanılan Yemek: <strong id="total-earned-value">0 TL</strong>
-          </div>
-          <div class="total-receivable-banner">
-            Toplam Alacak: <strong id="total-receivable-value-dashboard">0 TL</strong>
-          </div>
+        <div class="total-receivable-banner">
+          Toplam Alacak: <strong id="total-receivable-value-dashboard">0 TL</strong>
         </div>
       </div>
 
       <div class="ranking-grid">
         <div class="panel-card">
-          <h3>Güncel Bakiye</h3>
+          <div class="card-title-row">
+            <h3>Güncel Bakiye</h3>
+            <span class="card-total-badge">Toplam: <strong id="net-sum-value">0 TL</strong></span>
+          </div>
           <p class="muted small">Eczanenin güncel cari (kalan, henüz tahsil edilmemiş) alacağı, en yüksekten en düşüğe.</p>
           <ul id="net-ranking-list" class="rank-list">
             <li class="muted">Yükleniyor...</li>
@@ -73,7 +71,10 @@
         </div>
 
         <div class="panel-card">
-          <h3>Geçilen Yemek</h3>
+          <div class="card-title-row">
+            <h3>Geçilen Yemek</h3>
+            <span class="card-total-badge">Toplam: <strong id="paid-sum-value">0 TL</strong></span>
+          </div>
           <p class="muted small">Bugüne kadar eczaneye geçilen (ödenen) toplam yemek tutarı, en yüksekten en düşüğe.</p>
           <ul id="paid-ranking-list" class="rank-list">
             <li class="muted">Yükleniyor...</li>
@@ -81,7 +82,10 @@
         </div>
 
         <div class="panel-card">
-          <h3>Yemek Hakedişi</h3>
+          <div class="card-title-row">
+            <h3>Yemek Hakedişi</h3>
+            <span class="card-total-badge">Toplam: <strong id="total-sum-value">0 TL</strong></span>
+          </div>
           <p class="muted small">Bugüne kadar hak kazanılan toplam yemek+iskonto tutarı, en yüksekten en düşüğe.</p>
           <ul id="total-ranking-list" class="rank-list">
             <li class="muted">Yükleniyor...</li>
@@ -408,6 +412,6 @@
   </article>
 </template>
 
-<script type="module" src="js/app.js?v=33"></script>
+<script type="module" src="js/app.js?v=34"></script>
 </body>
 </html>

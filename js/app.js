@@ -1,4 +1,4 @@
-import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=33";
+import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=34";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
@@ -22,7 +22,9 @@ const netRankingListEl = document.getElementById("net-ranking-list");
 const paidRankingListEl = document.getElementById("paid-ranking-list");
 const totalRankingListEl = document.getElementById("total-ranking-list");
 const monthlyEarnedListEl = document.getElementById("monthly-earned-list");
-const totalEarnedValueEl = document.getElementById("total-earned-value");
+const netSumValueEl = document.getElementById("net-sum-value");
+const paidSumValueEl = document.getElementById("paid-sum-value");
+const totalSumValueEl = document.getElementById("total-sum-value");
 const supportFundBalanceEl = document.getElementById("support-fund-balance");
 const supportFundMonthCollectedEl = document.getElementById("support-fund-month-collected");
 const supportPayoutRankingListEl = document.getElementById("support-payout-ranking-list");
@@ -361,9 +363,6 @@ function renderMonthlyEarned() {
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     sums.set(key, (sums.get(key) || 0) + (data.amount || 0));
   }
-
-  const total = [...sums.values()].reduce((sum, v) => sum + v, 0);
-  if (totalEarnedValueEl) totalEarnedValueEl.textContent = currencyInt(total);
 
   if (sums.size === 0) {
     monthlyEarnedListEl.innerHTML = `<li class="muted">Henüz veri yok.</li>`;
@@ -705,16 +704,19 @@ function renderPharmacyRankings() {
     .map((data) => ({ name: shortPharmacyName(data.name), value: netCariOf(data) }))
     .sort((a, b) => b.value - a.value);
   renderRankingList(netRankingListEl, byNet);
+  if (netSumValueEl) netSumValueEl.textContent = currencyInt(byNet.reduce((sum, { value }) => sum + value, 0));
 
   const byPaid = entries
     .map((data) => ({ name: shortPharmacyName(data.name), value: data.paidCari || 0 }))
     .sort((a, b) => b.value - a.value);
   renderRankingList(paidRankingListEl, byPaid);
+  if (paidSumValueEl) paidSumValueEl.textContent = currencyInt(byPaid.reduce((sum, { value }) => sum + value, 0));
 
   const byTotal = entries
     .map((data) => ({ name: shortPharmacyName(data.name), value: data.totalCari || 0 }))
     .sort((a, b) => b.value - a.value);
   renderRankingList(totalRankingListEl, byTotal);
+  if (totalSumValueEl) totalSumValueEl.textContent = currencyInt(byTotal.reduce((sum, { value }) => sum + value, 0));
 }
 
 function renderAdminList() {
