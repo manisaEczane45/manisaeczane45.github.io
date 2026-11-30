@@ -1,4 +1,4 @@
-import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=32";
+import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=33";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
@@ -50,6 +50,8 @@ const budgetResetBtn = document.getElementById("budget-reset-btn");
 const budgetRowTemplate = document.getElementById("budget-row-template");
 
 const receivableRankingListEl = document.getElementById("receivable-ranking-list");
+const totalReceivableValueEl = document.getElementById("total-receivable-value");
+const totalReceivableValueDashboardEl = document.getElementById("total-receivable-value-dashboard");
 const receivableAdminCardsEl = document.getElementById("receivable-admin-cards");
 const receivableAdminCardTemplate = document.getElementById("receivable-admin-card-template");
 const receivableCompanyNameInput = document.getElementById("receivable-company-name");
@@ -1052,6 +1054,10 @@ function renderReceivableRankings() {
     .map((data) => ({ name: receivableLabel(data.companyName, data.contactName), value: data.amount || 0 }))
     .sort((a, b) => b.value - a.value);
   renderRankingList(receivableRankingListEl, byAmount);
+
+  const total = byAmount.reduce((sum, { value }) => sum + value, 0);
+  if (totalReceivableValueEl) totalReceivableValueEl.textContent = currencyInt(total);
+  if (totalReceivableValueDashboardEl) totalReceivableValueDashboardEl.textContent = currencyInt(total);
 }
 
 function renderReceivableAdminList() {

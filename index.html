@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!-- GitHub Pages CDN'i statik dosyaları ~10dk önbelleğe alıyor; css/js değişince buradaki ve
      app.js'teki firebase-config.js importundaki ?v= numarasını birlikte artırın. -->
-<link rel="stylesheet" href="css/style.css?v=32">
+<link rel="stylesheet" href="css/style.css?v=33">
 </head>
 <body>
 
@@ -53,8 +53,13 @@
     <section id="tab-panel-pharmacies" class="tab-panel">
       <div class="section-head">
         <h2>Eczaneler ve Cari Bakiyeler</h2>
-        <div class="total-earned-banner">
-          Toplam Kazanılan Yemek: <strong id="total-earned-value">0 TL</strong>
+        <div class="banner-row">
+          <div class="total-earned-banner">
+            Toplam Kazanılan Yemek: <strong id="total-earned-value">0 TL</strong>
+          </div>
+          <div class="total-receivable-banner">
+            Toplam Alacak: <strong id="total-receivable-value-dashboard">0 TL</strong>
+          </div>
         </div>
       </div>
 
@@ -123,6 +128,9 @@
       <div class="section-head">
         <h2>Alacaklar</h2>
         <p class="muted small">Firma/tedarikçilerden tahsil edilecek tutarlar, borçtan aza doğru sıralı.</p>
+        <div class="total-receivable-banner">
+          Toplam Alacak: <strong id="total-receivable-value">0 TL</strong>
+        </div>
       </div>
       <ul id="receivable-ranking-list" class="rank-list">
         <li class="muted">Yükleniyor...</li>
@@ -400,6 +408,6 @@
   </article>
 </template>
 
-<script type="module" src="js/app.js?v=32"></script>
+<script type="module" src="js/app.js?v=33"></script>
 </body>
 </html>

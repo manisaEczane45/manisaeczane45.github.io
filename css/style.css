@@ -274,19 +274,35 @@ main {
 .section-head { margin-bottom: 16px; }
 .section-head h2 { margin: 0 0 6px; font-size: 1.15rem; }
 
-.total-earned-banner {
+.banner-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.total-earned-banner,
+.total-receivable-banner {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: var(--primary-tint);
-  color: var(--primary-dark);
   padding: 6px 14px;
   border-radius: 999px;
   font-size: 0.85rem;
   font-weight: 600;
 }
 
-.total-earned-banner strong {
+.total-earned-banner {
+  background: var(--primary-tint);
+  color: var(--primary-dark);
+}
+
+.total-receivable-banner {
+  background: var(--positive-tint);
+  color: var(--positive);
+}
+
+.total-earned-banner strong,
+.total-receivable-banner strong {
   font-size: 0.95rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
