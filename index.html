@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!-- GitHub Pages CDN'i statik dosyaları ~10dk önbelleğe alıyor; css/js değişince buradaki ve
      app.js'teki firebase-config.js importundaki ?v= numarasını birlikte artırın. -->
-<link rel="stylesheet" href="css/style.css?v=34">
+<link rel="stylesheet" href="css/style.css?v=35">
 </head>
 <body>
 
@@ -155,11 +155,31 @@
       </nav>
 
       <div id="admin-subpanel-pharmacies" class="admin-subpanel">
+        <div class="panel-card">
+          <h3>Yeni Eczane Ekle</h3>
+          <p class="muted small">
+            İsim girip ekleyin; sistem otomatik bir giriş ID'si ve şifresi ("isim4545" formatında)
+            oluşturur, giriş bilgilerini ekledikten sonra ekranda göreceksiniz.
+          </p>
+          <div class="dist-form-top">
+            <div class="field-group">
+              <label>Eczane Adı</label>
+              <input type="text" id="new-pharmacy-name" placeholder="Örn. Ege Sema Eczanesi">
+            </div>
+          </div>
+          <div class="dist-actions">
+            <button type="button" id="add-pharmacy-btn" class="btn btn-primary">Eczane Ekle</button>
+          </div>
+          <p id="add-pharmacy-error" class="error-text"></p>
+        </div>
+
         <div class="section-head section-head-row">
           <p class="muted small">
             <strong>Toplam Cari</strong>: Cofaa platformundan gelecek yemek + iskonto tutarı (şu an "İlaç ile Yemek Dağıtımı" aracıyla giriliyor).
             <strong>Ödenen Cari</strong>: eczanenin yaptığı ödemelerin toplamı.
             <strong>Güncel Cari</strong> = Toplam − Ödenen.
+            <strong>Eczaneyi Çıkar</strong>: eczaneyi aktif listelerden/sıralamalardan kaldırır,
+            geçmiş verilerini silmez, istenirse geri eklenebilir.
           </p>
           <button type="button" id="reset-data-btn" class="btn btn-danger">Tüm Bakiyeleri Sıfırla</button>
         </div>
@@ -387,6 +407,7 @@
   <article class="admin-card">
     <div class="admin-card-head">
       <span class="admin-card-name"></span>
+      <span class="archive-badge hidden">Çıkarıldı</span>
       <span class="balance-pill ph-net"></span>
     </div>
     <div class="admin-card-meta">
@@ -409,9 +430,10 @@
         </div>
       </div>
     </div>
+    <button type="button" class="archive-pharmacy-btn btn btn-secondary btn-block">Eczaneyi Çıkar</button>
   </article>
 </template>
 
-<script type="module" src="js/app.js?v=34"></script>
+<script type="module" src="js/app.js?v=35"></script>
 </body>
 </html>

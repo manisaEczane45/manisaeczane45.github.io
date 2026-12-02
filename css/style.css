@@ -114,9 +114,15 @@ h1, h2 { font-weight: 800; letter-spacing: -0.02em; }
   box-shadow: 0 0 0 3px var(--primary-tint);
 }
 
+.btn-block { width: 100%; }
+
 .login-card .btn-block {
-  width: 100%;
   margin-top: 22px;
+}
+
+.archive-pharmacy-btn {
+  margin-top: 14px;
+  font-size: 0.8rem;
 }
 
 /* Buttons */
@@ -467,6 +473,18 @@ main {
   padding-bottom: 14px;
   border-bottom: 1px dashed var(--border);
 }
+
+.archive-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--negative);
+  background: var(--negative-tint);
+  padding: 2px 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.admin-card.is-archived { opacity: 0.6; }
 
 .admin-card-tags {
   display: flex;

@@ -1,11 +1,11 @@
-import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=34";
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=35";
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
+  getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, collection, doc, onSnapshot, query, orderBy, where,
-  runTransaction, addDoc, serverTimestamp, getDocs, writeBatch, increment, updateDoc
+  runTransaction, addDoc, serverTimestamp, getDocs, writeBatch, increment, updateDoc, setDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = initializeApp(firebaseConfig);
@@ -35,6 +35,9 @@ const txSearchInput = document.getElementById("tx-search-input");
 const clearLogBtn = document.getElementById("clear-log-btn");
 const resetDataBtn = document.getElementById("reset-data-btn");
 const adminCardTemplate = document.getElementById("admin-card-template");
+const newPharmacyNameInput = document.getElementById("new-pharmacy-name");
+const addPharmacyBtn = document.getElementById("add-pharmacy-btn");
+const addPharmacyError = document.getElementById("add-pharmacy-error");
 
 const distDrugNameInput = document.getElementById("dist-drug-name");
 const distTotalUnitsInput = document.getElementById("dist-total-units");
@@ -697,8 +700,12 @@ function shortPharmacyName(name) {
   return (name || "").replace(/\s*eczanesi\s*$/i, "");
 }
 
+function isPharmacyActive(data) {
+  return data.active !== false;
+}
+
 function renderPharmacyRankings() {
-  const entries = [...pharmaciesCache.values()];
+  const entries = [...pharmaciesCache.values()].filter(isPharmacyActive);
 
   const byNet = entries
     .map((data) => ({ name: shortPharmacyName(data.name), value: netCariOf(data) }))
@@ -725,11 +732,20 @@ function renderAdminList() {
     return;
   }
   adminCardsEl.innerHTML = "";
-  const sorted = [...pharmaciesCache.entries()].sort((a, b) => netCariOf(b[1]) - netCariOf(a[1]));
+  const sorted = [...pharmaciesCache.entries()].sort((a, b) => {
+    const aActive = isPharmacyActive(a[1]);
+    const bActive = isPharmacyActive(b[1]);
+    if (aActive !== bActive) return aActive ? -1 : 1;
+    return netCariOf(b[1]) - netCariOf(a[1]);
+  });
   for (const [id, data] of sorted) {
     const net = netCariOf(data);
+    const active = isPharmacyActive(data);
     const card = adminCardTemplate.content.cloneNode(true);
     card.querySelector(".admin-card-name").textContent = data.name;
+    card.querySelector(".archive-badge").classList.toggle("hidden", active);
+    card.querySelector(".admin-card").classList.toggle("is-archived", !active);
+    card.querySelector(".admin-card-actions").classList.toggle("hidden", !active);
 
     const netPill = card.querySelector(".ph-net");
     netPill.textContent = currency(net);
@@ -754,6 +770,26 @@ function renderAdminList() {
         adminError.textContent = "Güncellenemedi.";
         console.error(err);
       });
+    });
+
+    const archiveBtn = card.querySelector(".archive-pharmacy-btn");
+    archiveBtn.textContent = active ? "Eczaneyi Çıkar" : "Tekrar Aktif Et";
+    archiveBtn.classList.toggle("btn-danger", active);
+    archiveBtn.classList.toggle("btn-secondary", !active);
+    archiveBtn.addEventListener("click", async () => {
+      const confirmMsg = active
+        ? `${data.name} aktif eczane listelerinden/sıralamalardan çıkarılacak. Geçmiş verileri silinmez, istendiğinde geri eklenebilir. Emin misiniz?`
+        : `${data.name} tekrar aktif eczane olarak eklenecek. Emin misiniz?`;
+      if (!confirm(confirmMsg)) return;
+      archiveBtn.disabled = true;
+      try {
+        await updateDoc(doc(db, "pharmacies", id), { active: !active });
+      } catch (err) {
+        adminError.textContent = "Güncellenemedi.";
+        console.error(err);
+      } finally {
+        archiveBtn.disabled = false;
+      }
     });
 
     const paymentInfoInput = card.querySelector(".payment-info-input");
@@ -795,6 +831,69 @@ async function addPayment(pharmacyId, pharmacyName, amount, info) {
     console.error(err);
   }
 }
+
+function slugifyPharmacyName(name) {
+  const map = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" };
+  const withoutSuffix = (name || "").replace(/eczanesi/i, "").trim();
+  let result = "";
+  for (const ch of withoutSuffix.toLowerCase()) {
+    result += map[ch] || ch;
+  }
+  return result.replace(/[^a-z0-9]/g, "");
+}
+
+// Admin'in kendi oturumunu bozmadan yeni bir Auth kullanicisi olusturmak icin
+// gecici, ikincil bir Firebase App ornegi kullanir (ayni projede, ayri oturum).
+async function createPharmacyAuthUser(email, password) {
+  const secondaryApp = initializeApp(firebaseConfig, `Secondary-${Date.now()}`);
+  const secondaryAuth = getAuth(secondaryApp);
+  try {
+    await createUserWithEmailAndPassword(secondaryAuth, email, password);
+  } finally {
+    await signOut(secondaryAuth).catch(() => {});
+    await deleteApp(secondaryApp).catch(() => {});
+  }
+}
+
+addPharmacyBtn.addEventListener("click", async () => {
+  addPharmacyError.textContent = "";
+  const name = newPharmacyNameInput.value.trim();
+  if (!name) { addPharmacyError.textContent = "Eczane adı girin."; return; }
+
+  const id = slugifyPharmacyName(name);
+  if (!id) { addPharmacyError.textContent = "Geçerli bir isim girin."; return; }
+  if (pharmaciesCache.has(id)) {
+    addPharmacyError.textContent = "Bu isimde (veya aynı ID'ye denk gelen) bir eczane zaten var.";
+    return;
+  }
+
+  const password = `${id}4545`;
+  const email = `${id}@${LOGIN_EMAIL_DOMAIN}`;
+  const maxOrder = Math.max(0, ...[...pharmaciesCache.values()].map((d) => d.order || 0));
+
+  addPharmacyBtn.disabled = true;
+  try {
+    await createPharmacyAuthUser(email, password);
+    await setDoc(doc(db, "pharmacies", id), {
+      name,
+      order: maxOrder + 1,
+      totalCari: 0,
+      paidCari: 0,
+      active: true,
+    });
+    newPharmacyNameInput.value = "";
+    alert(`Eczane eklendi.\n\nID: ${id}\nŞifre: ${password}\n\nBu bilgiyi eczaneye iletin.`);
+  } catch (err) {
+    if (err.code === "auth/email-already-in-use") {
+      addPharmacyError.textContent = "Bu isme denk gelen ID zaten kullanımda.";
+    } else {
+      addPharmacyError.textContent = "Eczane eklenemedi.";
+    }
+    console.error(err);
+  } finally {
+    addPharmacyBtn.disabled = false;
+  }
+});
 
 clearLogBtn.addEventListener("click", async () => {
   if (!isAdmin) return;
@@ -879,7 +978,9 @@ function renderDistRows() {
     const previewSpan = frag.querySelector(".dist-preview");
     const removeBtn = frag.querySelector(".dist-remove-btn");
 
-    const alphabetical = [...pharmaciesCache.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name, "tr"));
+    const alphabetical = [...pharmaciesCache.entries()]
+      .filter(([, data]) => isPharmacyActive(data))
+      .sort((a, b) => a[1].name.localeCompare(b[1].name, "tr"));
     for (const [id, data] of alphabetical) {
       const opt = document.createElement("option");
       opt.value = id;
@@ -1198,11 +1299,11 @@ async function deleteReceivable(id, companyName, contactName) {
 // Cari'sine KARIŞMAZ, ayrı bir "destek ekibi payı" olarak işlem geçmişinden hesaplanır.
 
 function supportContributorPharmacies() {
-  return [...pharmaciesCache.entries()].filter(([, data]) => data.supportContributor !== false);
+  return [...pharmaciesCache.entries()].filter(([, data]) => isPharmacyActive(data) && data.supportContributor !== false);
 }
 
 function supportRecipientPharmacies() {
-  return [...pharmaciesCache.entries()].filter(([, data]) => data.supportRecipient === true);
+  return [...pharmaciesCache.entries()].filter(([, data]) => isPharmacyActive(data) && data.supportRecipient === true);
 }
 
 function supportCollectedKeysForMonth(monthKey) {

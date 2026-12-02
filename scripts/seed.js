@@ -51,6 +51,9 @@ const PHARMACY_NAMES = [
   "Aksoy Eczanesi",
   "Uncubozköy Eczanesi",
   "Manisa Sağlık Eczanesi",
+  "Ege Sema Eczanesi",
+  "Tunç Eczanesi",
+  "Duru Eczanesi",
 ];
 
 if (!fs.existsSync(SERVICE_ACCOUNT_PATH)) {
@@ -130,12 +133,16 @@ async function main() {
 
     const result = await upsertUser(`${id}@${LOGIN_EMAIL_DOMAIN}`, password, { admin: false });
 
-    await db.collection("pharmacies").doc(id).set({
-      name,
-      order: i + 1,
-      totalCari: 0,
-      paidCari: 0,
-    }, { merge: true });
+    // DIKKAT: totalCari/paidCari SADECE dokuman ilk kez olusturulurken yazilir.
+    // Var olan bir eczanede bu alanlara dokunursak gercek bakiye gecmisini
+    // sifirlamis oluruz, o yuzden mevcut dokumanlarda sadece name/order guncellenir.
+    const pharmacyRef = db.collection("pharmacies").doc(id);
+    const existingDoc = await pharmacyRef.get();
+    if (existingDoc.exists) {
+      await pharmacyRef.set({ name, order: i + 1 }, { merge: true });
+    } else {
+      await pharmacyRef.set({ name, order: i + 1, totalCari: 0, paidCari: 0 });
+    }
 
     lines.push(
       result.created
