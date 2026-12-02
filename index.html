@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!-- GitHub Pages CDN'i statik dosyaları ~10dk önbelleğe alıyor; css/js değişince buradaki ve
      app.js'teki firebase-config.js importundaki ?v= numarasını birlikte artırın. -->
-<link rel="stylesheet" href="css/style.css?v=36">
+<link rel="stylesheet" href="css/style.css?v=37">
 </head>
 <body>
 
@@ -38,9 +38,35 @@
     </div>
     <div class="topbar-right">
       <span id="current-user-label" class="user-chip"></span>
+      <button id="change-password-btn" class="btn btn-secondary">Şifre Değiştir</button>
       <button id="logout-btn" class="btn btn-secondary">Çıkış</button>
     </div>
   </header>
+
+  <div id="change-password-panel" class="panel-card change-password-panel hidden">
+    <h3>Şifre Değiştir</h3>
+    <p class="muted small">Yeni şifrenizi sadece siz bileceksiniz, kimseyle paylaşmayın.</p>
+    <div class="dist-form-top">
+      <div class="field-group">
+        <label>Mevcut Şifre</label>
+        <input type="password" id="current-password-input" autocomplete="current-password">
+      </div>
+      <div class="field-group">
+        <label>Yeni Şifre</label>
+        <input type="password" id="new-password-input" autocomplete="new-password">
+      </div>
+      <div class="field-group">
+        <label>Yeni Şifre (Tekrar)</label>
+        <input type="password" id="confirm-password-input" autocomplete="new-password">
+      </div>
+    </div>
+    <div class="dist-actions">
+      <button type="button" id="save-password-btn" class="btn btn-primary">Kaydet</button>
+      <button type="button" id="cancel-password-btn" class="btn btn-secondary">İptal</button>
+    </div>
+    <p id="change-password-error" class="error-text"></p>
+    <p id="change-password-success" class="muted small hidden">Şifreniz güncellendi.</p>
+  </div>
 
   <nav class="tabs">
     <button type="button" class="tab-btn active" data-tab="pharmacies">Eczaneler</button>
@@ -435,6 +461,6 @@
   </article>
 </template>
 
-<script type="module" src="js/app.js?v=36"></script>
+<script type="module" src="js/app.js?v=37"></script>
 </body>
 </html>

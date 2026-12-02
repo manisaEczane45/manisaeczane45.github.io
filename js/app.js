@@ -1,7 +1,8 @@
-import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=36";
+import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=37";
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword
+  getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword,
+  updatePassword, reauthenticateWithCredential, EmailAuthProvider
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, collection, doc, onSnapshot, query, orderBy, where,
@@ -18,6 +19,15 @@ const loginForm = document.getElementById("login-form");
 const loginError = document.getElementById("login-error");
 const currentUserLabel = document.getElementById("current-user-label");
 const logoutBtn = document.getElementById("logout-btn");
+const changePasswordBtn = document.getElementById("change-password-btn");
+const changePasswordPanel = document.getElementById("change-password-panel");
+const currentPasswordInput = document.getElementById("current-password-input");
+const newPasswordInput = document.getElementById("new-password-input");
+const confirmPasswordInput = document.getElementById("confirm-password-input");
+const savePasswordBtn = document.getElementById("save-password-btn");
+const cancelPasswordBtn = document.getElementById("cancel-password-btn");
+const changePasswordError = document.getElementById("change-password-error");
+const changePasswordSuccess = document.getElementById("change-password-success");
 const netRankingListEl = document.getElementById("net-ranking-list");
 const paidRankingListEl = document.getElementById("paid-ranking-list");
 const totalRankingListEl = document.getElementById("total-ranking-list");
@@ -217,6 +227,71 @@ loginForm.addEventListener("submit", async (e) => {
 
 logoutBtn.addEventListener("click", () => signOut(auth));
 
+function resetChangePasswordForm() {
+  currentPasswordInput.value = "";
+  newPasswordInput.value = "";
+  confirmPasswordInput.value = "";
+  changePasswordError.textContent = "";
+  changePasswordSuccess.classList.add("hidden");
+}
+
+changePasswordBtn.addEventListener("click", () => {
+  changePasswordPanel.classList.toggle("hidden");
+  if (!changePasswordPanel.classList.contains("hidden")) resetChangePasswordForm();
+});
+
+cancelPasswordBtn.addEventListener("click", () => {
+  changePasswordPanel.classList.add("hidden");
+  resetChangePasswordForm();
+});
+
+savePasswordBtn.addEventListener("click", async () => {
+  changePasswordError.textContent = "";
+  changePasswordSuccess.classList.add("hidden");
+
+  const currentPassword = currentPasswordInput.value;
+  const newPassword = newPasswordInput.value;
+  const confirmPassword = confirmPasswordInput.value;
+
+  if (!currentPassword || !newPassword || !confirmPassword) {
+    changePasswordError.textContent = "Tüm alanları doldurun.";
+    return;
+  }
+  if (newPassword.length < 6) {
+    changePasswordError.textContent = "Yeni şifre en az 6 karakter olmalı.";
+    return;
+  }
+  if (newPassword !== confirmPassword) {
+    changePasswordError.textContent = "Yeni şifreler eşleşmiyor.";
+    return;
+  }
+
+  savePasswordBtn.disabled = true;
+  try {
+    const user = auth.currentUser;
+    const credential = EmailAuthProvider.credential(user.email, currentPassword);
+    await reauthenticateWithCredential(user, credential);
+    await updatePassword(user, newPassword);
+    currentPasswordInput.value = "";
+    newPasswordInput.value = "";
+    confirmPasswordInput.value = "";
+    changePasswordSuccess.classList.remove("hidden");
+  } catch (err) {
+    if (err.code === "auth/wrong-password" || err.code === "auth/invalid-credential") {
+      changePasswordError.textContent = "Mevcut şifre yanlış.";
+    } else if (err.code === "auth/weak-password") {
+      changePasswordError.textContent = "Yeni şifre çok zayıf.";
+    } else if (err.code === "auth/too-many-requests") {
+      changePasswordError.textContent = "Çok fazla deneme yapıldı, biraz sonra tekrar deneyin.";
+    } else {
+      changePasswordError.textContent = "Şifre değiştirilemedi.";
+    }
+    console.error(err);
+  } finally {
+    savePasswordBtn.disabled = false;
+  }
+});
+
 onAuthStateChanged(auth, async (user) => {
   if (unsubPharmacies) { unsubPharmacies(); unsubPharmacies = null; }
   if (unsubTransactions) { unsubTransactions(); unsubTransactions = null; }
@@ -233,6 +308,8 @@ onAuthStateChanged(auth, async (user) => {
     loginScreen.classList.remove("hidden");
     appScreen.classList.add("hidden");
     loginForm.reset();
+    changePasswordPanel.classList.add("hidden");
+    resetChangePasswordForm();
     return;
   }
 

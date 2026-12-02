@@ -285,6 +285,15 @@ main {
 .section-head { margin-bottom: 16px; }
 .section-head h2 { margin: 0 0 6px; font-size: 1.15rem; }
 
+.change-password-panel {
+  max-width: 420px;
+  margin: 14px 20px 0;
+}
+
+@media (max-width: 640px) {
+  .change-password-panel { margin: 14px 14px 0; max-width: none; }
+}
+
 .card-title-row {
   display: flex;
   justify-content: space-between;
