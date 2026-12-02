@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!-- GitHub Pages CDN'i statik dosyaları ~10dk önbelleğe alıyor; css/js değişince buradaki ve
      app.js'teki firebase-config.js importundaki ?v= numarasını birlikte artırın. -->
-<link rel="stylesheet" href="css/style.css?v=41">
+<link rel="stylesheet" href="css/style.css?v=42">
 </head>
 <body>
 
@@ -148,17 +148,17 @@
           </div>
         </div>
         <div class="support-recipient-grid">
-          <div>
-            <h4>Toplam Destek Payı Sıralaması</h4>
-            <p class="muted small">Bugüne kadar o eczaneye ayrılan toplam pay, hiç azalmaz.</p>
-            <ul id="support-total-ranking-list" class="rank-list">
+          <div class="panel-card">
+            <h3>Güncel Destek Payı Sıralaması</h3>
+            <p class="muted small">Toplam − Ödenen; ödeme girildikçe azalır.</p>
+            <ul id="support-remaining-ranking-list" class="rank-list">
               <li class="muted">Yükleniyor...</li>
             </ul>
           </div>
-          <div>
-            <h4>Güncel Destek Payı Sıralaması</h4>
-            <p class="muted small">Toplam − Ödenen; ödeme girildikçe azalır.</p>
-            <ul id="support-remaining-ranking-list" class="rank-list">
+          <div class="panel-card">
+            <h3>Toplam Destek Payı Sıralaması</h3>
+            <p class="muted small">Bugüne kadar o eczaneye ayrılan toplam pay, hiç azalmaz.</p>
+            <ul id="support-total-ranking-list" class="rank-list">
               <li class="muted">Yükleniyor...</li>
             </ul>
           </div>
@@ -519,6 +519,6 @@
   </article>
 </template>
 
-<script type="module" src="js/app.js?v=41"></script>
+<script type="module" src="js/app.js?v=42"></script>
 </body>
 </html>
