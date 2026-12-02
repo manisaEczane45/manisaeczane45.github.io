@@ -1,4 +1,4 @@
-import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=40";
+import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=41";
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword,
@@ -37,7 +37,8 @@ const paidSumValueEl = document.getElementById("paid-sum-value");
 const totalSumValueEl = document.getElementById("total-sum-value");
 const supportFundBalanceEl = document.getElementById("support-fund-balance");
 const supportFundMonthCollectedEl = document.getElementById("support-fund-month-collected");
-const supportPayoutRankingListEl = document.getElementById("support-payout-ranking-list");
+const supportTotalRankingListEl = document.getElementById("support-total-ranking-list");
+const supportRemainingRankingListEl = document.getElementById("support-remaining-ranking-list");
 const adminCardsEl = document.getElementById("admin-cards");
 const adminError = document.getElementById("admin-error");
 const txLogEl = document.getElementById("transaction-log");
@@ -1481,71 +1482,27 @@ function renderSupportFund() {
   }
 }
 
-// Ana sayfadaki "Destek Ekibine Aktarılan Paylar" listesi: Toplam (hic azalmaz,
-// her pay ayirmada artar) ve Guncel (Toplam - Odenen, odeme girildikce azalir).
+// Ana sayfada iki ayri siralama: Toplam (hic azalmaz, her pay ayirmada artar)
+// ve Guncel (Toplam - Odenen, odeme girildikce azalir).
 function renderSupportRecipientList(recipientAllocated, recipientSpent) {
-  if (!supportPayoutRankingListEl) return;
+  const names = [...recipientAllocated.keys()].filter((name) => (recipientAllocated.get(name) || 0) > 0);
 
-  const rows = [...recipientAllocated.entries()]
-    .map(([name, total]) => {
-      const spent = recipientSpent.get(name) || 0;
-      return { name: shortPharmacyName(name), total, remaining: total - spent };
-    })
-    .filter((r) => r.total > 0)
-    .sort((a, b) => b.remaining - a.remaining);
-
-  if (rows.length === 0) {
-    supportPayoutRankingListEl.innerHTML = `<li class="muted">Henüz pay ayrılmadı.</li>`;
-    return;
+  if (supportTotalRankingListEl) {
+    const totalRows = names
+      .map((name) => ({ name: shortPharmacyName(name), value: recipientAllocated.get(name) || 0 }))
+      .sort((a, b) => b.value - a.value);
+    renderRankingList(supportTotalRankingListEl, totalRows);
   }
 
-  supportPayoutRankingListEl.innerHTML = "";
-  rows.forEach(({ name, total, remaining }, idx) => {
-    const li = document.createElement("li");
-    li.className = "rank-row";
-
-    const left = document.createElement("span");
-    left.className = "rank-left";
-    const rankMark = document.createElement("span");
-    rankMark.className = RANK_MEDALS[idx] ? "rank-medal" : "rank-number";
-    rankMark.textContent = RANK_MEDALS[idx] || `${idx + 1}.`;
-    const nameSpan = document.createElement("span");
-    nameSpan.className = "rank-name";
-    nameSpan.textContent = name;
-    left.appendChild(rankMark);
-    left.appendChild(nameSpan);
-
-    const stats = document.createElement("span");
-    stats.className = "support-recipient-stats";
-
-    const totalPair = document.createElement("span");
-    totalPair.className = "stat-pair";
-    const totalLabel = document.createElement("span");
-    totalLabel.className = "muted";
-    totalLabel.textContent = "Toplam";
-    const totalValue = document.createElement("strong");
-    totalValue.textContent = currencyInt(total);
-    totalPair.appendChild(totalLabel);
-    totalPair.appendChild(totalValue);
-
-    const remainingPair = document.createElement("span");
-    remainingPair.className = "stat-pair";
-    const remainingLabel = document.createElement("span");
-    remainingLabel.className = "muted";
-    remainingLabel.textContent = "Güncel";
-    const remainingValue = document.createElement("strong");
-    if (remaining > 0) remainingValue.classList.add("balance-positive");
-    remainingValue.textContent = currencyInt(remaining);
-    remainingPair.appendChild(remainingLabel);
-    remainingPair.appendChild(remainingValue);
-
-    stats.appendChild(totalPair);
-    stats.appendChild(remainingPair);
-
-    li.appendChild(left);
-    li.appendChild(stats);
-    supportPayoutRankingListEl.appendChild(li);
-  });
+  if (supportRemainingRankingListEl) {
+    const remainingRows = names
+      .map((name) => ({
+        name: shortPharmacyName(name),
+        value: (recipientAllocated.get(name) || 0) - (recipientSpent.get(name) || 0),
+      }))
+      .sort((a, b) => b.value - a.value);
+    renderRankingList(supportRemainingRankingListEl, remainingRows);
+  }
 }
 
 function renderSupportSpendList(recipientAllocated, recipientSpent) {

@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!-- GitHub Pages CDN'i statik dosyaları ~10dk önbelleğe alıyor; css/js değişince buradaki ve
      app.js'teki firebase-config.js importundaki ?v= numarasını birlikte artırın. -->
-<link rel="stylesheet" href="css/style.css?v=40">
+<link rel="stylesheet" href="css/style.css?v=41">
 </head>
 <body>
 
@@ -147,10 +147,22 @@
             <strong id="support-fund-month-collected">0 TL</strong>
           </div>
         </div>
-        <h4>Destek Ekibine Aktarılan Paylar</h4>
-        <ul id="support-payout-ranking-list" class="rank-list">
-          <li class="muted">Yükleniyor...</li>
-        </ul>
+        <div class="support-recipient-grid">
+          <div>
+            <h4>Toplam Destek Payı Sıralaması</h4>
+            <p class="muted small">Bugüne kadar o eczaneye ayrılan toplam pay, hiç azalmaz.</p>
+            <ul id="support-total-ranking-list" class="rank-list">
+              <li class="muted">Yükleniyor...</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Güncel Destek Payı Sıralaması</h4>
+            <p class="muted small">Toplam − Ödenen; ödeme girildikçe azalır.</p>
+            <ul id="support-remaining-ranking-list" class="rank-list">
+              <li class="muted">Yükleniyor...</li>
+            </ul>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -325,12 +337,17 @@
 
         <div class="panel-card">
           <h3>Ortak Bütçeden Pay Ayırma</h3>
+          <div class="support-fund-stats">
+            <div class="support-fund-stat">
+              <span class="muted small">Güncel Bütçe</span>
+              <strong id="support-fund-balance-admin">0 TL</strong>
+            </div>
+          </div>
           <p class="muted small">
-            Güncel bütçe: <strong id="support-fund-balance-admin">0 TL</strong>. "Destek
-            Ekibinden Pay Alır" olarak işaretli eczanelerden birini seçip ortak bütçeden payını
-            ayırın. Bu tutar o eczanenin Toplam/Güncel Cari'sine <strong>karışmaz</strong>;
-            sadece ortak bütçeden düşer ve ana sayfadaki "Destek Ekibine Aktarılan Paylar"
-            listesinde ayrı bir pay olarak görünür.
+            "Destek Ekibinden Pay Alır" olarak işaretli eczanelerden birini seçip ortak bütçeden
+            payını ayırın. Bu tutar o eczanenin Toplam/Güncel Cari'sine <strong>karışmaz</strong>;
+            sadece ortak bütçeden düşer ve ana sayfadaki sıralamalarda ayrı bir pay olarak
+            görünür.
           </p>
           <div class="dist-form-top">
             <div class="field-group">
@@ -502,6 +519,6 @@
   </article>
 </template>
 
-<script type="module" src="js/app.js?v=40"></script>
+<script type="module" src="js/app.js?v=41"></script>
 </body>
 </html>
