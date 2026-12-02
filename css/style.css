@@ -285,6 +285,15 @@ main {
 .section-head { margin-bottom: 16px; }
 .section-head h2 { margin: 0 0 6px; font-size: 1.15rem; }
 
+.support-spend-amount-input {
+  width: 100px;
+  padding: 6px 8px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.82rem;
+}
+
 .change-password-panel {
   max-width: 420px;
   margin: 14px 20px 0;

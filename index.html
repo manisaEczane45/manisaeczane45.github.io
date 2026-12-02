@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!-- GitHub Pages CDN'i statik dosyaları ~10dk önbelleğe alıyor; css/js değişince buradaki ve
      app.js'teki firebase-config.js importundaki ?v= numarasını birlikte artırın. -->
-<link rel="stylesheet" href="css/style.css?v=38">
+<link rel="stylesheet" href="css/style.css?v=39">
 </head>
 <body>
 
@@ -351,6 +351,20 @@
           </div>
           <p id="support-payout-error" class="error-text"></p>
         </div>
+
+        <div class="panel-card">
+          <h3>Destek Payı Ödendi İşaretle</h3>
+          <p class="muted small">
+            Ortak bütçeden ayrılan pay gerçekten kullanıldığında (yemek/ödeme olarak teslim
+            edildiğinde) burada işaretleyin. Ortak bütçe bakiyesini <strong>etkilemez</strong>
+            (para zaten ayrıldığında bütçeden düşmüştü); sadece o eczanenin aşağıdaki "kalan
+            destek payı" gösterimini ve ana sayfadaki listeyi azaltır.
+          </p>
+          <ul id="support-spend-list" class="rank-list">
+            <li class="muted">Yükleniyor...</li>
+          </ul>
+          <p id="support-spend-error" class="error-text"></p>
+        </div>
       </div>
 
       <div id="admin-subpanel-trash" class="admin-subpanel hidden">
@@ -461,6 +475,6 @@
   </article>
 </template>
 
-<script type="module" src="js/app.js?v=38"></script>
+<script type="module" src="js/app.js?v=39"></script>
 </body>
 </html>

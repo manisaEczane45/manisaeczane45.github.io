@@ -1,4 +1,4 @@
-import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=38";
+import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=39";
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword,
@@ -86,6 +86,8 @@ const supportPayoutAmountInput = document.getElementById("support-payout-amount"
 const supportPayoutNoteInput = document.getElementById("support-payout-note");
 const supportPayoutBtn = document.getElementById("support-payout-btn");
 const supportPayoutError = document.getElementById("support-payout-error");
+const supportSpendListEl = document.getElementById("support-spend-list");
+const supportSpendError = document.getElementById("support-spend-error");
 
 const trashListEl = document.getElementById("trash-list");
 
@@ -209,6 +211,10 @@ function buildSupportCollectNote(pharmacyName, monthKey) {
 function buildSupportPayoutNote(pharmacyName, amount, note) {
   const base = `Destek ekibi ortak bütçesinden ${pharmacyName} eczanesine ${currency(amount)} ayrıldı`;
   return note ? `${base} (${note})` : base;
+}
+
+function buildSupportSpendNote(pharmacyName, amount) {
+  return `${pharmacyName} eczanesinin destek payından ${currency(amount)} ödendi/kullanıldı olarak işaretlendi`;
 }
 
 loginForm.addEventListener("submit", async (e) => {
@@ -372,7 +378,7 @@ function subscribeReceivables() {
 const EDITABLE_KINDS = ["payment", "distribution", "total_update"];
 const DELETABLE_KINDS = [
   "payment", "distribution", "receivable_create", "receivable_add", "receivable_collect", "receivable_delete",
-  "support_collect", "support_payout"
+  "support_collect", "support_payout", "support_spend"
 ];
 
 const SUPPORT_MONTHLY_AMOUNT = 1000;
@@ -1442,6 +1448,11 @@ function computeSupportFundTotals() {
       balance -= data.amount || 0;
       const key = data.pharmacyName || "Bilinmiyor";
       recipientTotals.set(key, (recipientTotals.get(key) || 0) + (data.amount || 0));
+    } else if (data.kind === "support_spend") {
+      // Ortak butce bakiyesini ETKILEMEZ (para ayrildiginda zaten dusmustu);
+      // sadece o eczanenin goruntulenen "kalan destek payi"ni azaltir.
+      const key = data.pharmacyName || "Bilinmiyor";
+      recipientTotals.set(key, (recipientTotals.get(key) || 0) - (data.amount || 0));
     }
   }
 
@@ -1464,7 +1475,89 @@ function renderSupportFund() {
     renderRankingList(supportPayoutRankingListEl, byRecipient);
   }
 
-  if (isAdmin) renderSupportDueList();
+  if (isAdmin) {
+    renderSupportDueList();
+    renderSupportSpendList(recipientTotals);
+  }
+}
+
+function renderSupportSpendList(recipientTotals) {
+  if (!supportSpendListEl) return;
+  const recipients = supportRecipientPharmacies().sort((a, b) => a[1].name.localeCompare(b[1].name, "tr"));
+
+  if (recipients.length === 0) {
+    supportSpendListEl.innerHTML = `<li class="muted">Destek ekibinden pay alan eczane yok.</li>`;
+    return;
+  }
+
+  supportSpendListEl.innerHTML = "";
+  recipients.forEach(([id, data]) => {
+    const outstanding = recipientTotals.get(data.name) || 0;
+
+    const li = document.createElement("li");
+    li.className = "rank-row";
+
+    const left = document.createElement("span");
+    left.className = "rank-left";
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "rank-name";
+    nameSpan.textContent = `${data.name} — kalan: ${currencyInt(outstanding)}`;
+    left.appendChild(nameSpan);
+    li.appendChild(left);
+
+    const rightGroup = document.createElement("div");
+    rightGroup.className = "tx-right";
+
+    const amountInput = document.createElement("input");
+    amountInput.type = "number";
+    amountInput.step = "0.01";
+    amountInput.min = "0";
+    amountInput.placeholder = "Tutar";
+    amountInput.className = "support-spend-amount-input";
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn btn-secondary tx-edit-btn";
+    btn.textContent = "Ödendi İşaretle";
+    btn.addEventListener("click", async () => {
+      supportSpendError.textContent = "";
+      const amount = parseFloat(amountInput.value);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        supportSpendError.textContent = "Geçerli bir tutar girin.";
+        return;
+      }
+      if (amount > outstanding + 0.01) {
+        const proceed = confirm(
+          `Girilen tutar (${currency(amount)}), ${data.name} için kalan destek payından ` +
+          `(${currency(outstanding)}) fazla. Yine de devam edilsin mi?`
+        );
+        if (!proceed) return;
+      }
+      btn.disabled = true;
+      try {
+        await addDoc(collection(db, "transactions"), {
+          pharmacyId: id,
+          pharmacyName: data.name,
+          kind: "support_spend",
+          amount,
+          note: buildSupportSpendNote(data.name, amount),
+          createdAt: serverTimestamp()
+        });
+        amountInput.value = "";
+      } catch (err) {
+        supportSpendError.textContent = "İşlem başarısız oldu.";
+        console.error(err);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    rightGroup.appendChild(amountInput);
+    rightGroup.appendChild(btn);
+    li.appendChild(rightGroup);
+
+    supportSpendListEl.appendChild(li);
+  });
 }
 
 function renderSupportDueList() {
