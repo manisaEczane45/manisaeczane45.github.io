@@ -1,4 +1,4 @@
-import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=39";
+import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=40";
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword,
@@ -88,6 +88,7 @@ const supportPayoutBtn = document.getElementById("support-payout-btn");
 const supportPayoutError = document.getElementById("support-payout-error");
 const supportSpendListEl = document.getElementById("support-spend-list");
 const supportSpendError = document.getElementById("support-spend-error");
+const supportSpendCardTemplate = document.getElementById("support-spend-card-template");
 
 const trashListEl = document.getElementById("trash-list");
 
@@ -213,7 +214,10 @@ function buildSupportPayoutNote(pharmacyName, amount, note) {
   return note ? `${base} (${note})` : base;
 }
 
-function buildSupportSpendNote(pharmacyName, amount) {
+function buildSupportSpendNote(pharmacyName, amount, info) {
+  if (info) {
+    return `${pharmacyName} eczanesinin destek payından ${info} ${currency(amount)} ödendi`;
+  }
   return `${pharmacyName} eczanesinin destek payından ${currency(amount)} ödendi/kullanıldı olarak işaretlendi`;
 }
 
@@ -1436,7 +1440,8 @@ function supportCollectedKeysForMonth(monthKey) {
 function computeSupportFundTotals() {
   let balance = 0;
   const monthCollected = new Map();
-  const recipientTotals = new Map();
+  const recipientAllocated = new Map();
+  const recipientSpent = new Map();
 
   for (const { data } of allTxDocs) {
     if (data.kind === "support_collect") {
@@ -1447,20 +1452,20 @@ function computeSupportFundTotals() {
     } else if (data.kind === "support_payout") {
       balance -= data.amount || 0;
       const key = data.pharmacyName || "Bilinmiyor";
-      recipientTotals.set(key, (recipientTotals.get(key) || 0) + (data.amount || 0));
+      recipientAllocated.set(key, (recipientAllocated.get(key) || 0) + (data.amount || 0));
     } else if (data.kind === "support_spend") {
       // Ortak butce bakiyesini ETKILEMEZ (para ayrildiginda zaten dusmustu);
-      // sadece o eczanenin goruntulenen "kalan destek payi"ni azaltir.
+      // sadece o eczanenin Guncel (Toplam - Odenen) degerini azaltir.
       const key = data.pharmacyName || "Bilinmiyor";
-      recipientTotals.set(key, (recipientTotals.get(key) || 0) - (data.amount || 0));
+      recipientSpent.set(key, (recipientSpent.get(key) || 0) + (data.amount || 0));
     }
   }
 
-  return { balance, monthCollected, recipientTotals };
+  return { balance, monthCollected, recipientAllocated, recipientSpent };
 }
 
 function renderSupportFund() {
-  const { balance, monthCollected, recipientTotals } = computeSupportFundTotals();
+  const { balance, monthCollected, recipientAllocated, recipientSpent } = computeSupportFundTotals();
 
   if (supportFundBalanceEl) supportFundBalanceEl.textContent = currencyInt(balance);
   if (supportFundMonthCollectedEl) {
@@ -1468,95 +1473,142 @@ function renderSupportFund() {
   }
   if (supportFundBalanceAdminEl) supportFundBalanceAdminEl.textContent = currencyInt(balance);
 
-  if (supportPayoutRankingListEl) {
-    const byRecipient = [...recipientTotals.entries()]
-      .map(([name, value]) => ({ name: shortPharmacyName(name), value }))
-      .sort((a, b) => b.value - a.value);
-    renderRankingList(supportPayoutRankingListEl, byRecipient);
-  }
+  renderSupportRecipientList(recipientAllocated, recipientSpent);
 
   if (isAdmin) {
     renderSupportDueList();
-    renderSupportSpendList(recipientTotals);
+    renderSupportSpendList(recipientAllocated, recipientSpent);
   }
 }
 
-function renderSupportSpendList(recipientTotals) {
-  if (!supportSpendListEl) return;
-  const recipients = supportRecipientPharmacies().sort((a, b) => a[1].name.localeCompare(b[1].name, "tr"));
+// Ana sayfadaki "Destek Ekibine Aktarılan Paylar" listesi: Toplam (hic azalmaz,
+// her pay ayirmada artar) ve Guncel (Toplam - Odenen, odeme girildikce azalir).
+function renderSupportRecipientList(recipientAllocated, recipientSpent) {
+  if (!supportPayoutRankingListEl) return;
 
-  if (recipients.length === 0) {
-    supportSpendListEl.innerHTML = `<li class="muted">Destek ekibinden pay alan eczane yok.</li>`;
+  const rows = [...recipientAllocated.entries()]
+    .map(([name, total]) => {
+      const spent = recipientSpent.get(name) || 0;
+      return { name: shortPharmacyName(name), total, remaining: total - spent };
+    })
+    .filter((r) => r.total > 0)
+    .sort((a, b) => b.remaining - a.remaining);
+
+  if (rows.length === 0) {
+    supportPayoutRankingListEl.innerHTML = `<li class="muted">Henüz pay ayrılmadı.</li>`;
     return;
   }
 
-  supportSpendListEl.innerHTML = "";
-  recipients.forEach(([id, data]) => {
-    const outstanding = recipientTotals.get(data.name) || 0;
-
+  supportPayoutRankingListEl.innerHTML = "";
+  rows.forEach(({ name, total, remaining }, idx) => {
     const li = document.createElement("li");
     li.className = "rank-row";
 
     const left = document.createElement("span");
     left.className = "rank-left";
+    const rankMark = document.createElement("span");
+    rankMark.className = RANK_MEDALS[idx] ? "rank-medal" : "rank-number";
+    rankMark.textContent = RANK_MEDALS[idx] || `${idx + 1}.`;
     const nameSpan = document.createElement("span");
     nameSpan.className = "rank-name";
-    nameSpan.textContent = `${data.name} — kalan: ${currencyInt(outstanding)}`;
+    nameSpan.textContent = name;
+    left.appendChild(rankMark);
     left.appendChild(nameSpan);
+
+    const stats = document.createElement("span");
+    stats.className = "support-recipient-stats";
+
+    const totalPair = document.createElement("span");
+    totalPair.className = "stat-pair";
+    const totalLabel = document.createElement("span");
+    totalLabel.className = "muted";
+    totalLabel.textContent = "Toplam";
+    const totalValue = document.createElement("strong");
+    totalValue.textContent = currencyInt(total);
+    totalPair.appendChild(totalLabel);
+    totalPair.appendChild(totalValue);
+
+    const remainingPair = document.createElement("span");
+    remainingPair.className = "stat-pair";
+    const remainingLabel = document.createElement("span");
+    remainingLabel.className = "muted";
+    remainingLabel.textContent = "Güncel";
+    const remainingValue = document.createElement("strong");
+    if (remaining > 0) remainingValue.classList.add("balance-positive");
+    remainingValue.textContent = currencyInt(remaining);
+    remainingPair.appendChild(remainingLabel);
+    remainingPair.appendChild(remainingValue);
+
+    stats.appendChild(totalPair);
+    stats.appendChild(remainingPair);
+
     li.appendChild(left);
+    li.appendChild(stats);
+    supportPayoutRankingListEl.appendChild(li);
+  });
+}
 
-    const rightGroup = document.createElement("div");
-    rightGroup.className = "tx-right";
+function renderSupportSpendList(recipientAllocated, recipientSpent) {
+  if (!supportSpendListEl) return;
+  const recipients = supportRecipientPharmacies().sort((a, b) => a[1].name.localeCompare(b[1].name, "tr"));
 
-    const amountInput = document.createElement("input");
-    amountInput.type = "number";
-    amountInput.step = "0.01";
-    amountInput.min = "0";
-    amountInput.placeholder = "Tutar";
-    amountInput.className = "support-spend-amount-input";
+  if (recipients.length === 0) {
+    supportSpendListEl.innerHTML = `<p class="muted">Destek ekibinden pay alan eczane yok.</p>`;
+    return;
+  }
 
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "btn btn-secondary tx-edit-btn";
-    btn.textContent = "Ödendi İşaretle";
-    btn.addEventListener("click", async () => {
+  supportSpendListEl.innerHTML = "";
+  recipients.forEach(([id, data]) => {
+    const total = recipientAllocated.get(data.name) || 0;
+    const spent = recipientSpent.get(data.name) || 0;
+    const remaining = total - spent;
+
+    const card = supportSpendCardTemplate.content.cloneNode(true);
+    card.querySelector(".admin-card-name").textContent = data.name;
+
+    const netPill = card.querySelector(".ph-net");
+    netPill.textContent = currency(remaining);
+    netPill.classList.add(remaining >= 0 ? "balance-positive" : "balance-negative");
+
+    card.querySelector(".ph-total").textContent = currency(total);
+    card.querySelector(".ph-paid").textContent = currency(spent);
+
+    const infoInput = card.querySelector(".spend-info-input");
+    const amountInput = card.querySelector(".spend-amount-input");
+    card.querySelector(".spend-save-btn").addEventListener("click", async () => {
       supportSpendError.textContent = "";
       const amount = parseFloat(amountInput.value);
       if (!Number.isFinite(amount) || amount <= 0) {
         supportSpendError.textContent = "Geçerli bir tutar girin.";
         return;
       }
-      if (amount > outstanding + 0.01) {
+      const info = infoInput.value.trim();
+      if (amount > remaining + 0.01) {
         const proceed = confirm(
-          `Girilen tutar (${currency(amount)}), ${data.name} için kalan destek payından ` +
-          `(${currency(outstanding)}) fazla. Yine de devam edilsin mi?`
+          `Girilen tutar (${currency(amount)}), ${data.name} için Güncel değerden ` +
+          `(${currency(remaining)}) fazla. Yine de devam edilsin mi?`
         );
         if (!proceed) return;
       }
-      btn.disabled = true;
       try {
         await addDoc(collection(db, "transactions"), {
           pharmacyId: id,
           pharmacyName: data.name,
           kind: "support_spend",
           amount,
-          note: buildSupportSpendNote(data.name, amount),
+          info: info || null,
+          note: buildSupportSpendNote(data.name, amount, info),
           createdAt: serverTimestamp()
         });
         amountInput.value = "";
+        infoInput.value = "";
       } catch (err) {
         supportSpendError.textContent = "İşlem başarısız oldu.";
         console.error(err);
-      } finally {
-        btn.disabled = false;
       }
     });
 
-    rightGroup.appendChild(amountInput);
-    rightGroup.appendChild(btn);
-    li.appendChild(rightGroup);
-
-    supportSpendListEl.appendChild(li);
+    supportSpendListEl.appendChild(card);
   });
 }
 

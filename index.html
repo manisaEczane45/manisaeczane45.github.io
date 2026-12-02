@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!-- GitHub Pages CDN'i statik dosyaları ~10dk önbelleğe alıyor; css/js değişince buradaki ve
      app.js'teki firebase-config.js importundaki ?v= numarasını birlikte artırın. -->
-<link rel="stylesheet" href="css/style.css?v=39">
+<link rel="stylesheet" href="css/style.css?v=40">
 </head>
 <body>
 
@@ -356,13 +356,15 @@
           <h3>Destek Payı Ödendi İşaretle</h3>
           <p class="muted small">
             Ortak bütçeden ayrılan pay gerçekten kullanıldığında (yemek/ödeme olarak teslim
-            edildiğinde) burada işaretleyin. Ortak bütçe bakiyesini <strong>etkilemez</strong>
-            (para zaten ayrıldığında bütçeden düşmüştü); sadece o eczanenin aşağıdaki "kalan
-            destek payı" gösterimini ve ana sayfadaki listeyi azaltır.
+            edildiğinde), tutarı ve kime/ne için gönderildiğini girip "Kaydet"e basın. Tek
+            seferde tamamını göndermeniz gerekmez, gönderdikçe ekleyebilirsiniz (örn. önce 1.000
+            TL Arveles'çiye, sonra 2.000 TL Augmentin'ciye gibi). Ortak bütçe bakiyesini
+            <strong>etkilemez</strong> (para zaten ayrıldığında bütçeden düşmüştü); sadece
+            aşağıdaki Güncel değeri ve ana sayfadaki listeyi azaltır.
           </p>
-          <ul id="support-spend-list" class="rank-list">
-            <li class="muted">Yükleniyor...</li>
-          </ul>
+          <div id="support-spend-list" class="card-grid">
+            <p class="muted">Yükleniyor...</p>
+          </div>
           <p id="support-spend-error" class="error-text"></p>
         </div>
       </div>
@@ -475,6 +477,31 @@
   </article>
 </template>
 
-<script type="module" src="js/app.js?v=39"></script>
+<template id="support-spend-card-template">
+  <article class="admin-card">
+    <div class="admin-card-head">
+      <span class="admin-card-name"></span>
+      <span class="balance-pill ph-net"></span>
+    </div>
+    <div class="admin-card-meta">
+      <span><span class="muted">Toplam Pay:</span> <span class="ph-total"></span></span>
+      <span><span class="muted">Ödenen:</span> <span class="ph-paid"></span></span>
+    </div>
+    <div class="admin-card-actions">
+      <div class="field-group">
+        <label>Ödeme Gir</label>
+        <div class="input-row">
+          <input type="text" class="spend-info-input" placeholder="Bilgi (opsiyonel, örn. Arveles'çiye gönderildi)">
+        </div>
+        <div class="input-row">
+          <input type="number" class="spend-amount-input" placeholder="Tutar (TL)" step="0.01" min="0">
+          <button type="button" class="spend-save-btn btn btn-primary">Kaydet</button>
+        </div>
+      </div>
+    </div>
+  </article>
+</template>
+
+<script type="module" src="js/app.js?v=40"></script>
 </body>
 </html>
