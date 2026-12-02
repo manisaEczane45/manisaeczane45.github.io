@@ -1,4 +1,4 @@
-import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=37";
+import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=38";
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword,
@@ -321,6 +321,7 @@ onAuthStateChanged(auth, async (user) => {
   currentUserLabel.textContent = user.email.split("@")[0];
   adminTabBtn.classList.toggle("hidden", !isAdmin);
   clearLogBtn.classList.toggle("hidden", !isAdmin);
+  changePasswordBtn.classList.toggle("hidden", isAdmin);
   activateTab("pharmacies");
 
   subscribePharmacies();
