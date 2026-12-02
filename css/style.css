@@ -125,6 +125,11 @@ h1, h2 { font-weight: 800; letter-spacing: -0.02em; }
   font-size: 0.8rem;
 }
 
+.permanent-delete-pharmacy-btn {
+  margin-top: 8px;
+  font-size: 0.8rem;
+}
+
 /* Buttons */
 .btn {
   border: none;

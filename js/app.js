@@ -1,11 +1,11 @@
-import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=35";
+import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=36";
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, collection, doc, onSnapshot, query, orderBy, where,
-  runTransaction, addDoc, serverTimestamp, getDocs, writeBatch, increment, updateDoc, setDoc
+  runTransaction, addDoc, serverTimestamp, getDocs, writeBatch, increment, updateDoc, setDoc, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = initializeApp(firebaseConfig);
@@ -792,6 +792,26 @@ function renderAdminList() {
       }
     });
 
+    const permDeleteBtn = card.querySelector(".permanent-delete-pharmacy-btn");
+    permDeleteBtn.classList.toggle("hidden", active);
+    permDeleteBtn.addEventListener("click", async () => {
+      const confirmed = confirm(
+        `"${data.name}" ve bu eczaneye ait TÜM işlem geçmişi (yemek kesintileri, dağıtımlar, ` +
+        `destek ekibi kayıtları) kalıcı olarak silinecek. Bu işlem GERİ ALINAMAZ ve çöp ` +
+        `kutusuna da düşmez. Gerçekten kalıcı olarak silmek istediğinize emin misiniz?`
+      );
+      if (!confirmed) return;
+      permDeleteBtn.disabled = true;
+      try {
+        await permanentlyDeletePharmacy(id);
+      } catch (err) {
+        adminError.textContent = "Eczane kalıcı olarak silinemedi.";
+        console.error(err);
+      } finally {
+        permDeleteBtn.disabled = false;
+      }
+    });
+
     const paymentInfoInput = card.querySelector(".payment-info-input");
     const paymentInput = card.querySelector(".payment-input");
     card.querySelector(".add-payment-btn").addEventListener("click", async () => {
@@ -830,6 +850,19 @@ async function addPayment(pharmacyId, pharmacyName, amount, info) {
     adminError.textContent = "İşlem başarısız oldu.";
     console.error(err);
   }
+}
+
+async function permanentlyDeletePharmacy(pharmacyId) {
+  adminError.textContent = "";
+  const txSnap = await getDocs(query(collection(db, "transactions"), where("pharmacyId", "==", pharmacyId)));
+  const txDocs = txSnap.docs;
+  const CHUNK_SIZE = 400;
+  for (let i = 0; i < txDocs.length; i += CHUNK_SIZE) {
+    const batch = writeBatch(db);
+    txDocs.slice(i, i + CHUNK_SIZE).forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
+  await deleteDoc(doc(db, "pharmacies", pharmacyId));
 }
 
 function slugifyPharmacyName(name) {
