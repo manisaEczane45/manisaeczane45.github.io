@@ -1,4 +1,4 @@
-import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=42";
+import { firebaseConfig, LOGIN_EMAIL_DOMAIN } from "./firebase-config.js?v=43";
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword,
@@ -846,7 +846,12 @@ function renderAdminList() {
     const contributorCb = card.querySelector(".support-contributor-checkbox");
     contributorCb.checked = data.supportContributor !== false;
     contributorCb.addEventListener("change", () => {
-      updateDoc(doc(db, "pharmacies", id), { supportContributor: contributorCb.checked }).catch((err) => {
+      const newValue = contributorCb.checked;
+      const confirmed = confirm(
+        `${data.name} için "Destek Ekibine Katkı Sağlar" işareti ${newValue ? "açılsın" : "kapatılsın"} mı?`
+      );
+      if (!confirmed) { contributorCb.checked = !newValue; return; }
+      updateDoc(doc(db, "pharmacies", id), { supportContributor: newValue }).catch((err) => {
         adminError.textContent = "Güncellenemedi.";
         console.error(err);
       });
@@ -855,7 +860,12 @@ function renderAdminList() {
     const recipientCb = card.querySelector(".support-recipient-checkbox");
     recipientCb.checked = data.supportRecipient === true;
     recipientCb.addEventListener("change", () => {
-      updateDoc(doc(db, "pharmacies", id), { supportRecipient: recipientCb.checked }).catch((err) => {
+      const newValue = recipientCb.checked;
+      const confirmed = confirm(
+        `${data.name} için "Destek Ekibinden Pay Alır" işareti ${newValue ? "açılsın" : "kapatılsın"} mı?`
+      );
+      if (!confirmed) { recipientCb.checked = !newValue; return; }
+      updateDoc(doc(db, "pharmacies", id), { supportRecipient: newValue }).catch((err) => {
         adminError.textContent = "Güncellenemedi.";
         console.error(err);
       });
